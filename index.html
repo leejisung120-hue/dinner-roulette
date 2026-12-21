@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘 뭐 먹지? · 저녁 룰렛</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8e9;color:#28231f;text-align:center;font:16px system-ui,'Malgun Gothic',sans-serif}header{display:flex;align-items:center;justify-content:space-between;margin:auto;max-width:1040px;padding:24px;font-size:20px;font-weight:950;letter-spacing:-1px}button{font:inherit;font-weight:750;cursor:pointer;color:inherit;background:transparent;border:none;border-radius:40px}header button{font-size:14px;border:1.5px solid;padding:9px 16px}main{padding:16px 12px 48px}h1{font-size:clamp(36px,6vw,56px);letter-spacing:-3px;margin:0;font-weight:1000}em{color:#f34f2a;font-style:normal}p{color:#756858;margin:9px 0 22px}nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}nav button{background:#fffdf7;border:1px solid #dbcdb7;padding:8px 15px;font-size:14px}nav [aria-pressed=true]{background:#28231f;color:white;border-color:#28231f}.stage{position:relative;width:min(84vw,405px);margin:32px auto 25px;aspect-ratio:1}.stage:before{content:"✦";position:absolute;left:-7%;top:21%;font-size:34px;color:#f35429;text-shadow:12px -24px #ffbf34}.stage:after{content:"✦";position:absolute;right:-6%;bottom:14%;font-size:38px;color:#ffae20}canvas{width:100%;border-radius:50%;box-shadow:0 6px #28231f;transition:transform 3s cubic-bezier(.14,.68,.12,1)}svg{position:absolute;top:-18px;width:12%;left:44%}#spin{display:block;margin:auto;width:min(90%,365px);background:#ff592f;color:white;padding:15px;border:2px solid #28231f;box-shadow:0 4px #28231f;font-size:21px}button:active{transform:translateY(2px)}button:disabled{cursor:wait}dialog{width:min(90%,380px);background:#fffaf0;border:2px solid;border-radius:26px;padding:28px;color:inherit;box-shadow:0 6px #28231f}dialog::backdrop{background:#281c1466}dialog button{background:#28231f;color:white;padding:12px 23px;margin:6px}section{line-height:2;white-space:pre-line}h2{margin:0 0 12px}small{display:block;margin-top:22px;color:#786958}
+@media(max-width:520px){nav button{padding:7px 10px;font-size:13px}header{padding:18px}main{padding-top:24px}}
+@media(prefers-reduced-motion:reduce){canvas{transition:none}}
+</style>
+<header><span>🍳 저녁 룰렛</span><button id="historyBtn">↺ 추첨 기록</button></header>
+<main><h1>오늘 <em>뭐 먹지?</em></h1><p>먹고 싶은 종류를 고르고 룰렛을 돌려보세요!</p>
+<nav></nav><div class="stage"><canvas width="1000" height="1000" aria-label="저녁 메뉴 룰렛"></canvas><svg viewBox="0 0 50 56"><path d="M5 20 A20 20 0 1 1 45 20 Q45 29 25 53 Q5 29 5 20" fill="#ff542d" stroke="#28231f" stroke-width="3"/><circle cx="25" cy="20" r="7" fill="white"/></svg></div>
+<button id="spin">룰렛 돌리기　↻</button><small id="count"></small></main>
+<dialog><h2></h2><section></section><button onclick="this.parentElement.close()">닫기</button><button id="again">다시 돌리기</button></dialog>
+<script>
+const groups={
+한식:'🍲김치찌개 🍚비빔밥 🥩삼겹살 🍖불고기 🍜냉면 🥘닭갈비 🍲순두부찌개 🍚제육덮밥',
+중식:'🍜짜장면 🥢탕수육 🍲마라탕 🥟군만두 🍜짬뽕 🍚볶음밥 🍤칠리새우 🥘마파두부',
+일식:'🍣초밥 🍛카레 🍜라멘 🍱돈카츠 🍢오뎅 🍚규동 🍜우동 🍤텐동',
+양식:'🍕피자 🍝파스타 🍔햄버거 🥩스테이크 🥗샐러드 🥪샌드위치 🍚리조또 🍗치킨',
+분식:'🥘떡볶이 🍙김밥 🍜라면 🥟만두 🍢어묵 🍤모둠튀김 🍜쫄면 🍙주먹밥'}
+const $=s=>document.querySelector(s), c=$('canvas'),ctx=c.getContext('2d'),spin=$('#spin'),dlg=$('dialog'),again=$('#again'),hist=$('#historyBtn')
+const all=Object.values(groups).flatMap(s=>s.split(' '))
+let items,angle=0,records=[],category
+function draw(){
+ctx.save();ctx.translate(500,500)
+function circle(r,color){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#28231f';ctx.lineWidth=7;ctx.stroke()}
+circle(494,'#ffbe36');circle(459,'white')
+for(let i=0;i<8;i++){
+ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,455,-5*Math.PI/8,-3*Math.PI/8);ctx.closePath();ctx.fillStyle=['#ffe794','#fffdf3','#ffb294','#fffdf3'][i%4];ctx.fill();ctx.lineWidth=4;ctx.stroke()
+ctx.fillStyle='#28231f';ctx.textAlign='center';ctx.font='98px "Segoe UI Emoji"';ctx.fillText([...items[i]][0],0,-292);ctx.font='bold 46px sans-serif';ctx.fillText(items[i].slice(2),0,-218,169)
+ctx.rotate(Math.PI/4)}
+circle(99,'#fffaf0');circle(76,'#ff592f');ctx.fillStyle='white';ctx.font='bold 74px sans-serif';ctx.fillText('?',0,25);ctx.restore()
+c.ariaLabel=items.join(', ')
+}
+function select(k){
+category=k;items=k==='전체'?[...all]:groups[k].split(' ')
+while(items.length>8)items.splice(Math.floor(Math.random()*items.length),1)
+for(const b of $('nav').children)b.setAttribute('aria-pressed',b.textContent===k)
+$('#count').textContent=k==='전체'?'전체 40개 중 무작위 8개 · 돌릴 때마다 후보가 바뀌어요':k+' 메뉴 8개'
+draw()}
+for(const k of ['전체',...Object.keys(groups)]){let b=document.createElement('button');b.textContent=k;b.onclick=()=>select(k);$('nav').append(b)}
+select('전체')
+function show(title,msg,retry){$('h2').textContent=title;$('section').textContent=msg;again.hidden=!retry;dlg.showModal()}
+hist.onclick=()=>show('최근 추첨 기록',records.join('\n')||'아직 추첨 기록이 없어요.',false)
+again.onclick=()=>{again.hidden=true;dlg.close();if(category==='전체')select('전체');spin.click()}
+spin.onclick=()=>{
+document.querySelectorAll('main button,header button').forEach(b=>b.disabled=true)
+spin.textContent='돌리는 중…'
+let i=Math.floor(Math.random()*8)
+angle+=1800+(360-i*45-angle%360+360)%360
+c.style.transform='rotate('+angle+'deg)'
+setTimeout(()=>{
+records.unshift(items[i]);records.length=Math.min(records.length,10)
+document.querySelectorAll('main button,header button').forEach(b=>b.disabled=false)
+spin.textContent='룰렛 돌리기　↻'
+show('오늘 저녁은 '+items[i]+'!', '맛있게 드세요!',true)
+},matchMedia('(prefers-reduced-motion: reduce)').matches?100:3050)}
+dlg.onclose=()=>{if(!again.hidden&&category==='전체'&&!spin.disabled)select('전체')}
+</script></html>
+
